@@ -40,6 +40,9 @@ fn main() {
 - Keep calling it at your frame rate even when nothing changes. After a large
   change it sends a rough picture first and sharpens it in later calls. Once
   that is done it appends nothing.
+- `encode_with` is `encode` with a block that it runs after each row of
+  macroblocks and between earlier steps, for programs with one thread:
+  `h264::encode_with(encoder, pixels, stride, time, video) { take_sound(); };`
 - `request_key` makes the next picture decodable on its own. Call it when a
   viewer joins or reports a loss, since each picture depends on the last.
 - `set_bitrate` follows a new estimate of the connection.

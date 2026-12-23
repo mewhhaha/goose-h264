@@ -97,6 +97,13 @@ def pixel_layouts():
     assert run(images, (200, 120), padding=13)[1] == plain
 
 
+def lets_others_run():
+    """encode_with must call its block often and encode the same."""
+    for name in ("scrolling", "still"):
+        images = scenes.SCENES[name](640, 360, 12)
+        assert run(images, (640, 360), command=4)[1] == run(images, (640, 360))[1]
+
+
 def colours():
     """Flat colours must convert to the BT.709 values within rounding."""
     for r, g, b in [(0, 0, 0), (255, 255, 255), (255, 0, 0), (0, 255, 0), (0, 0, 255), (12, 200, 99)]:
@@ -110,7 +117,7 @@ def colours():
 
 def main():
     checks = [(f.__name__, f, (), {}) for f in
-              (sharpens, sharpens_without_bitrate, follows_motion, keeps_bitrate, answers_requests, pixel_layouts, colours)]
+              (sharpens, sharpens_without_bitrate, follows_motion, keeps_bitrate, answers_requests, pixel_layouts, lets_others_run, colours)]
     for name in scenes.SCENES:
         for qp in (10, 11, 15, 22, 27, 35, 44, 51):
             checks.append((f"{name} at QP {qp}", scene, (name, (176, 144), 6), dict(bitrate=0, min_qp=qp, max_qp=51)))
