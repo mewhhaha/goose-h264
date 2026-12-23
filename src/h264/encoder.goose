@@ -1140,7 +1140,7 @@ fn encode(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>
 
     var r = Report { key: key, .. };
     r.changed = find_changes(e, pixels, stride);
-    if r.changed == 0 && !key && (e.stale == 0 || e.set.bitrate == 0) { return r; }
+    if r.changed == 0 && !key && e.stale == 0 { return r; }
     var moves: Move[3] = [Move {}; 3];
     var move_count: i64 = 0;
     if !key && r.changed >= 8 { moves, move_count = find_moves(e, r.changed); }
@@ -1163,7 +1163,8 @@ fn encode(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>
         while qp < e.set.max_qp && e.cost[kind] * work / step(qp) > target { qp += 1; }
     }
     // Whatever a small change leaves goes to sharpening the rest.
-    var spare: i64 = 0;
+    // Without a bitrate to keep, nothing holds that back.
+    var spare: i64 = if e.set.bitrate == 0 { 1 << 40 } else { 0 };
     if e.set.bitrate > 0 && !key && e.debt <= burst / 4 {
         spare = max(income, 8000) - (e.cost[0] * work / step(qp)) as! i64;
     }
@@ -1199,7 +1200,7 @@ fn encode(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>
                 let expected, skip = expect_motion(e, x, y);
                 let quality = e.blocks[at].quality;
                 if !changed {
-                    let better = max(min_qp, (quality as i64) - 10);
+                    let better = if e.set.bitrate == 0 { min_qp } else { max(min_qp, (quality as i64) - 10) };
                     if quality <= min_qp || refine_bits >= spare || at < cursor {
                         code_copy(e, b, w, x, y, Move {}, expected, skip, quality);
                         if quality > min_qp && at >= cursor && e.cursor == 0 { e.cursor = at; }

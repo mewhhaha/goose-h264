@@ -55,6 +55,18 @@ def follows_motion():
         assert frame.moved > frame.changed * 0.5, (frame.moved, frame.changed)
 
 
+def sharpens_without_bitrate():
+    """Dropping the bitrate limit must finish a picture that is still rough."""
+    images = scenes.still(640, 360, 4)
+
+    def change(encoder, i):
+        if i == 1:
+            encoder.set_bitrate(0)
+    frames, _, whole = run(images, (640, 360), change, bitrate=500_000)
+    assert frames[0].qp > 20 and frames[1].refined > 0, frames[1].refined
+    assert frames[2].data == b"" and codec.psnr(images[0], frames[1].decoded, whole) > 44
+
+
 def keeps_bitrate():
     for name in ("scrolling", "switching", "video"):
         for rate in (1_000_000, 4_000_000):
@@ -98,7 +110,7 @@ def colours():
 
 def main():
     checks = [(f.__name__, f, (), {}) for f in
-              (sharpens, follows_motion, keeps_bitrate, answers_requests, pixel_layouts, colours)]
+              (sharpens, sharpens_without_bitrate, follows_motion, keeps_bitrate, answers_requests, pixel_layouts, colours)]
     for name in scenes.SCENES:
         for qp in (10, 11, 15, 22, 27, 35, 44, 51):
             checks.append((f"{name} at QP {qp}", scene, (name, (176, 144), 6), dict(bitrate=0, min_qp=qp, max_qp=51)))

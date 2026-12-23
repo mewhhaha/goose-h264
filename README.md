@@ -55,7 +55,7 @@ frames from stdin:
 ./build/encode.elf 1920 1080 30 4000000 < frames.bgra > video.264
 ```
 
-[build.sh](build.sh) downloads and verifies goosew v2026.6-19 and wtime-aot
+[build.sh](build.sh) downloads and verifies goosew v2026.6-20 and wtime-aot
 v0.18.39 on Linux x86-64, then produces a Wasm file and a standalone ELF. With
 its flags no array can exceed 64 MiB, which limits pictures to about 16
 million pixels.
