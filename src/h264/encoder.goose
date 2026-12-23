@@ -1125,6 +1125,13 @@ fn put_slice_header(e: const Encoder&, b: Bits&, key: bool, qp: i64) {
 // nothing. Keep calling at the usual rate until then, so that a still picture
 // sharpens.
 fn encode(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>..]&) -> Report {
+    return encode_with(e, pixels, stride, time_us, out) { };
+}
+
+// The same for programs with one thread that have other work which cannot wait
+// for a whole picture. Calls `F` between the steps and after each row of
+// macroblocks. `F` must leave the encoder and the pixels alone.
+fn encode_with<F>(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>..]&) -> Report {
     assert(e.cols > 0);
     assert(stride >= e.set.width * 4 && pixels.len >= (e.set.height - 1) * stride + e.set.width * 4);
     let key = e.want_key || !e.started;
@@ -1140,11 +1147,14 @@ fn encode(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>
 
     var r = Report { key: key, .. };
     r.changed = find_changes(e, pixels, stride);
+    F();
     if r.changed == 0 && !key && e.stale == 0 { return r; }
     var moves: Move[3] = [Move {}; 3];
     var move_count: i64 = 0;
     if !key && r.changed >= 8 { moves, move_count = find_moves(e, r.changed); }
+    F();
     keep_changes(e);
+    F();
     if move_count > 0 {
         for i in total {
             if e.moves[i] >= 0 { r.moved += 1; }
@@ -1243,6 +1253,7 @@ fn encode(e: Encoder&, pixels: const u8[:], stride: i64, time_us: i64, out: u8[>
             else if used < expected - target / 8 && start_qp > min_qp && predicted > target / 2 { start_qp -= 1; }
             choose_qp(w, start_qp);
         }
+        F();
     }
     if w.skips > 0 { put_ue(b, w.skips); }
     finish_payload(b);

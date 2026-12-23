@@ -12,11 +12,12 @@ Frame = collections.namedtuple("Frame", "data key qp changed moved refined decod
 
 class Encoder:
     def __init__(self, width, height, fps=30, bitrate=4_000_000, min_qp=20, max_qp=44, rgb=False,
-                 driver=ROOT / "build/driver.elf"):
+                 command=1, driver=ROOT / "build/driver.elf"):
         self.size = width, height
         self.whole = (width + 15) // 16 * 16, (height + 15) // 16 * 16
         self.rgb = rgb
         self.fps = fps
+        self.command = command
         self.process = subprocess.Popen([driver], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.send(0, width, height, fps, bitrate, min_qp, max_qp, int(rgb))
 
@@ -29,7 +30,7 @@ class Encoder:
         # The fourth byte and the padding are junk that must not matter.
         raw = np.full((height, width + padding, 4), 0xa5, np.uint8)
         raw[:, :width, :3] = image if self.rgb else image[:, :, ::-1]
-        self.send(1, raw.size, raw.shape[1] * 4, us or 1_000_000 // self.fps)
+        self.send(self.command, raw.size, raw.shape[1] * 4, us or 1_000_000 // self.fps)
         self.process.stdin.write(raw.tobytes())
         self.process.stdin.flush()
         size, *report = struct.unpack("<6I", self.read(24))

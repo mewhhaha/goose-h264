@@ -20,6 +20,7 @@ fn main() {
     var report = h264::Report {};
     // Each message has a command and seven numbers. A command of 0 starts an
     // encoder, 1 encodes a frame, 2 asks for a key frame, 3 sets the bitrate.
+    // 4 encodes a frame too and checks how often the encoder lets others run.
     while read_exactly(head, 32) {
         fn number(i: i64) -> i64 { binary::u32le(head, i * 4) as i64 }
         match number(0) {
@@ -27,13 +28,19 @@ fn main() {
                 width: number(1), height: number(2), fps: number(3), bitrate: number(4),
                 min_qp: number(5), max_qp: number(6), order: if number(7) != 0 { h264::Order.Rgb } else { h264::Order.Bgr }, ..
             }),
-            1 => {
+            1, 4 => {
                 let size = number(1);
                 let stride = number(2);
                 time += number(3);
                 assert(read_exactly(frame, size));
                 out.clear();
-                report = h264::encode(e, frame, stride, time, out);
+                if number(0) == 1 {
+                    report = h264::encode(e, frame, stride, time, out);
+                } else {
+                    var calls: i64 = 0;
+                    report = h264::encode_with(e, frame, stride, time, out) { calls += 1; };
+                    assert(calls > (if report.bytes > 0 { e.rows } else { 0 }));
+                }
                 var answer: u8[>..] = [];
                 binary::write_u32le(answer, out.len as! u32);
                 for v in [report.key as! i64, report.qp, report.changed, report.moved, report.refined] {
