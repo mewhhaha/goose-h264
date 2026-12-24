@@ -58,8 +58,8 @@ frames from stdin:
 ./build/encode.elf 1920 1080 30 4000000 < frames.bgra > video.264
 ```
 
-[build.sh](build.sh) downloads and verifies goosew v2026.6-20 and wtime-aot
-v0.18.39 on Linux x86-64, then produces a Wasm file and a standalone ELF. With
+[build.sh](build.sh) downloads and verifies goosew v2026.6-24 and wtime-aot
+v0.18.48 on Linux x86-64, then produces a Wasm file and a standalone ELF. With
 its flags no array can exceed 64 MiB, which limits pictures to about 16
 million pixels.
 
@@ -78,16 +78,16 @@ million pixels.
 
 ## Speed
 
-1920x1080 at a fixed quality (QP 24), on one thread of a shared 2.1 GHz Intel
+1920x1080 at a fixed quality (QP 24), on one thread of a shared 2.3 GHz Intel
 Xeon:
 
 | Scene | First frame | Later frames | Changed | Found by motion | Later sizes |
 |---|---:|---:|---:|---:|---:|
-| still | 65 ms | 2.4 ms | 0% | 0% | 0.0 KB |
-| typing | 65 ms | 3.0 ms | 0% | 0% | 0.1 KB |
-| scrolling | 64 ms | 15.8 ms | 26% | 96% | 10.8 KB |
-| dragging | 66 ms | 9.6 ms | 13% | 96% | 5.3 KB |
-| video | 77 ms | 31.6 ms | 26% | 0% | 30.5 KB |
+| still | 71 ms | 1.6 ms | 0% | 0% | 0.0 KB |
+| typing | 69 ms | 2.1 ms | 0% | 0% | 0.1 KB |
+| scrolling | 67 ms | 15.5 ms | 26% | 96% | 10.8 KB |
+| dragging | 72 ms | 9.2 ms | 13% | 96% | 5.3 KB |
+| video | 81 ms | 33.1 ms | 26% | 0% | 30.5 KB |
 
 The scenes are synthetic, see [tests/scenes.py](tests/scenes.py). Each number
 is a median over frames, using the fastest of five rounds for each frame. A
